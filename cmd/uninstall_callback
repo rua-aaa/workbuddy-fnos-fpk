@@ -1,8 +1,16 @@
 #!/bin/bash
-# Post-uninstall: ensure no adapter/daemon process is left holding the port.
+# Post-uninstall: kill leftover adapter/runtime processes.
+# NOTE: never match "/var/apps/workbuddy/" here -- this script's own cmdline
+# contains that string, so it would SIGKILL itself and the App Center would
+# report ErrCodeUninstallCallbackException (10393).
 set -u
-for pid in $(pgrep -f "/@appcenter/workbuddy/" 2>/dev/null; pgrep -f "/var/apps/workbuddy/" 2>/dev/null); do
-    kill -KILL "$pid" 2>/dev/null || true
+
+SELF=$$
+for pat in "/@appcenter/workbuddy/adapter/" "/@appcenter/workbuddy/runtime/"; do
+    for pid in $(pgrep -f "$pat" 2>/dev/null); do
+        [ "$pid" = "$SELF" ] && continue
+        kill -KILL "$pid" 2>/dev/null || true
+    done
 done
 rm -f "/var/apps/workbuddy/var/app.pid" 2>/dev/null || true
 exit 0
