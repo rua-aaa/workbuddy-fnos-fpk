@@ -120,7 +120,19 @@ cp -a --no-preserve=timestamps "$ROOT/cmd" "$ROOT/config" "$ROOT/wizard" "$ROOT/
       "$ROOT/ICON.PNG" "$ROOT/ICON_256.PNG" "$PKG/" 2>/dev/null || true
 cp -a --no-preserve=timestamps "$ROOT/app/adapter" "$ROOT/app/ui" "$ROOT/app/config" "$PKG/app/" 2>/dev/null || true
 cp -a --no-preserve=timestamps "$RUNTIME" "$PKG/app/runtime" 2>/dev/null || true
-chmod +x "$PKG/cmd"/* "$PKG/app/adapter"/* 2>/dev/null || true
+
+# fnOS expects lifecycle scripts to be world-executable (official packages ship
+# cmd/* as 755).  Source files copied from /var/apps may be 700, which makes the
+# App Center bail out before unpacking ("cannot install") and breaks the
+# uninstall callback with ErrCodeUninstallCallbackException (10393).
+chmod 755 "$PKG/cmd" "$PKG/config" 2>/dev/null || true
+chmod 755 "$PKG/cmd"/* 2>/dev/null || true
+chmod 644 "$PKG/config"/* "$PKG/wizard"/* "$PKG/manifest" "$PKG"/ICON*.PNG 2>/dev/null || true
+chmod 755 "$PKG/wizard" 2>/dev/null || true
+chmod 755 "$PKG/app/adapter" 2>/dev/null || true
+chmod +x "$PKG/app/adapter"/* 2>/dev/null || true
+# Normalise ownership so the archive does not carry uid/gid of the build host.
+chown -R 0:0 "$PKG" 2>/dev/null || true
 
 # fnpack 1.3.3 only accepts plain x.y.z (its advertised "-r" suffix is broken:
 # even "5.11.8-r1" is rejected).  Use the three-part product version; the full
@@ -169,5 +181,3 @@ OUT="$BUILD_DIR/WorkBuddy-fnOS-$FPK_VERSION.fpk"
 mv "$FPK" "$OUT"
 log "Built: $OUT ($(du -h "$OUT" | cut -f1))"
 printf '%s\n' "$OUT"
-
-# CI trigger: initial FPK build (2026-12-10)
