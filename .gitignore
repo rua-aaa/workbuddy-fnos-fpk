@@ -1,0 +1,23 @@
+# Build scratch space (official deb, unpacked runtime, assembled package)
+_build/
+
+# Local artifacts
+*.deb
+*.fpk
+*.log
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Binary assets are prepared by scripts/restore-binaries.sh: fnpack is
+# downloaded from the fnOS CDN, icons come from tools/binaries/icons.json
+# (base64 text). The GitHub contents API cannot carry raw binaries.
+tools/fnpack
+ICON.PNG
+ICON_256.PNG
+app/ui/images/*.png
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
