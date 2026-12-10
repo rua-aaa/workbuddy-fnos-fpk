@@ -66,7 +66,6 @@ jobs:
           echo "All structural checks passed."
 
       - name: Offline startup smoke test
-        continue-on-error: true
         run: |
           set -uo pipefail
           cd _verify
@@ -92,15 +91,16 @@ jobs:
             sleep 2
           done
           echo "--- unauthenticated request ---"
-          curl -s -o /dev/null -w 'GET / -> %{http_code}\n' http://127.0.0.1:28472/
+          UNAUTH="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:28472/)"
+          echo "GET / -> $UNAUTH"
           echo "--- wizard-token entry request ---"
-          curl -s -o index.html -w 'GET /<token>/ -> %{http_code} bytes=%{size_download}\n' \
-            http://127.0.0.1:28472/ci_smoke_token_123/
+          ENTRY="$(curl -s -o index.html -w '%{http_code}' http://127.0.0.1:28472/ci_smoke_token_123/)"
+          echo "GET /<token>/ -> $ENTRY bytes=$(stat -c %s index.html)"
           grep -q '_wb/shim.js' index.html && echo "index.html injects the web adapter shim" || true
           echo "--- adapter log (tail) ---"
           tail -50 adapter.log
-          if [ "$READY" != "1" ]; then
-            echo "::warning::daemon did not report ready on the CI runner; this may be runner-specific"
-          else
-            echo "SMOKE TEST PASSED: adapter listening, daemon ready, tokenised page served"
-          fi
+          [ "$READY" = "1" ] || { echo "::error::daemon never reported ready=true"; exit 1; }
+          [ "$UNAUTH" = "401" ] || { echo "::error::unauthenticated request was not rejected"; exit 1; }
+          [ "$ENTRY" = "200" ] || { echo "::error::tokenised desktop entry did not serve the workbench"; exit 1; }
+          grep -q '_wb/shim.js' index.html || { echo "::error::index.html is missing the web adapter shim"; exit 1; }
+          echo "::notice::SMOKE TEST PASSED: adapter listening, daemon ready, 401 without token, 200 workbench with wizard token"
