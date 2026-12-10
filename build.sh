@@ -169,3 +169,5 @@ OUT="$BUILD_DIR/WorkBuddy-fnOS-$FPK_VERSION.fpk"
 mv "$FPK" "$OUT"
 log "Built: $OUT ($(du -h "$OUT" | cut -f1))"
 printf '%s\n' "$OUT"
+
+# CI trigger: initial FPK build (2026-12-10)
